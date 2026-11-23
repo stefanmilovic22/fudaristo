@@ -148,6 +148,12 @@ export type ExtractedPlayerStats = {
   startedMatch: boolean | null;
   /** Minut ulaska sa klupe; null za startere i za one koji nisu igrali. */
   cameOnAt?: number | null;
+  /** Odbrane golmana (samo kad ih izvor daje, npr. ESPN). */
+  saves?: number;
+  /** Odbranjeni penali (golman) — +5 poena, videti PENALTY_SAVED_POINTS. */
+  penaltiesSaved?: number;
+  /** Promašeni penali (izvođač; i odbranjen penal je promašaj) — −2 poena. */
+  penaltiesMissed?: number;
 };
 
 export type ExtractedMatch = {

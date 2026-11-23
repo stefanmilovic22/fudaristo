@@ -1,5 +1,6 @@
 "use server";
 
+import { matchPagePlayers } from "@/lib/player-matching";
 import { revalidatePath as nextRevalidatePath, revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/admin-guard";
 import { createServiceRoleClient } from "@/lib/supabase/server";
@@ -601,6 +602,10 @@ export type PreviewRow = {
   yellow_cards: number;
   red_cards: number;
   own_goals: number;
+  /** Odbrane golmana, odbranjeni i promašeni penali — samo kad ih izvor daje (ESPN). */
+  saves: number;
+  penalties_saved: number;
+  penalties_missed: number;
   /** Šta je parser stvarno našao, a šta je ostalo na nuli jer nije znao. */
   filled: boolean;
 };
@@ -644,21 +649,29 @@ async function buildPreview(
     .select("id, first_name, last_name, club_id, clubs(name)")
     .in("club_id", [fixture.home_club_id, fixture.away_club_id]);
 
-  const normalize = (s: string) =>
-    s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
-
   const keyOf = (p: { worldfootballId: number | null; nameOnPage: string }) =>
     p.worldfootballId !== null ? `id:${p.worldfootballId}` : `name:${p.nameOnPage.toLowerCase()}`;
 
   const rows: PreviewRow[] = [];
   const usedPageKeys = new Set<string>();
 
+  // Uparivanje: igrač sa stranice ide samo u klub sa iste strane meča i najviše
+  // jednom našem igraču (lib/player-matching.ts). Ranije je prvi igrač sa istim
+  // prezimenom iz BILO KOG tima preuzimao tuđu statistiku (Xande Silva je završio
+  // kod igrača Olympiacosa).
+  const matched = matchPagePlayers(
+    ((players ?? []) as any[]).map((p) => ({
+      id: p.id as string,
+      first_name: (p.first_name ?? "") as string,
+      last_name: (p.last_name ?? "") as string,
+      club_id: p.club_id as string,
+    })),
+    extracted.players,
+    fixture.home_club_id
+  );
+
   for (const player of (players ?? []) as any[]) {
-    const lastName = normalize(player.last_name);
-    const hit = extracted.players.find((p) => {
-      const n = normalize(p.nameOnPage);
-      return n === lastName || n.endsWith(" " + lastName) || n.includes(lastName);
-    });
+    const hit = matched.get(player.id);
 
     const isHomeClub = player.club_id === fixture.home_club_id;
     const resolvedMinutes = hit ? (hit.minutesPlayed === null ? 90 : hit.minutesPlayed) : 0;
@@ -696,6 +709,9 @@ async function buildPreview(
       yellow_cards: hit?.yellowCards ?? 0,
       red_cards: hit?.redCards ?? 0,
       own_goals: hit?.ownGoals ?? 0,
+      saves: hit?.saves ?? 0,
+      penalties_saved: hit?.penaltiesSaved ?? 0,
+      penalties_missed: hit?.penaltiesMissed ?? 0,
       filled: Boolean(hit),
     });
   }
@@ -869,6 +885,12 @@ export async function applyWorldfootballStatsAction(fixtureId: string, rows: Pre
         if (!club_id) return `${r.playerName}: klub nije nađen`;
 
         const clean_sheet = r.goals_conceded === 0 && r.minutes_played >= 60;
+        // Odbrane i penali se upisuju SAMO kad ih je izvor stvarno našao (> 0): bez
+        // toga bi ponovni uvoz prepisao nulom ono što je admin ručno uneo u tabelu.
+        const optional: Record<string, number> = {};
+        if ((r.saves ?? 0) > 0) optional.saves = r.saves;
+        if ((r.penalties_saved ?? 0) > 0) optional.penalties_saved = r.penalties_saved;
+        if ((r.penalties_missed ?? 0) > 0) optional.penalties_missed = r.penalties_missed;
         const { error } = await supabase.from("player_gameweek_stats").upsert(
           {
             player_id: r.playerId,
@@ -882,6 +904,7 @@ export async function applyWorldfootballStatsAction(fixtureId: string, rows: Pre
             yellow_cards: r.yellow_cards,
             red_cards: r.red_cards,
             own_goals: r.own_goals,
+            ...optional,
             clean_sheet,
             // NAMERNO false: popunjeno je, ali nije pregledano.
             is_admin_reviewed: false,

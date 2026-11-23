@@ -297,6 +297,9 @@ export function WorldfootballPuller({
                   <th className="py-1 px-1">ŽK</th>
                   <th className="py-1 px-1">CK</th>
                   <th className="py-1 px-1">AG</th>
+                  <th className="py-1 px-1" title="Odbrane golmana">Odbr</th>
+                  <th className="py-1 px-1" title="Odbranjeni penali (golman, +5)">Pen+</th>
+                  <th className="py-1 px-1" title="Promašeni penali (izvođač, −2)">Pen−</th>
                 </tr>
               </thead>
               <tbody>
@@ -316,6 +319,9 @@ export function WorldfootballPuller({
                     <td className="py-1 px-1 tabular-nums">{r.yellow_cards || ""}</td>
                     <td className="py-1 px-1 tabular-nums">{r.red_cards || ""}</td>
                     <td className="py-1 px-1 tabular-nums">{r.own_goals || ""}</td>
+                    <td className="py-1 px-1 tabular-nums">{r.saves || ""}</td>
+                    <td className="py-1 px-1 tabular-nums text-gold-300 font-semibold">{r.penalties_saved || ""}</td>
+                    <td className="py-1 px-1 tabular-nums text-danger-400 font-semibold">{r.penalties_missed || ""}</td>
                   </tr>
                 ))}
               </tbody>

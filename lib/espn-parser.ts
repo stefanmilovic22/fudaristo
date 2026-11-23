@@ -22,10 +22,16 @@
 
 import type { ExtractedMatch, ExtractedPlayerStats } from "./worldfootball-parser";
 
-type EspnAthlete = { id?: string | number; fullName?: string; displayName?: string };
+type EspnAthlete = {
+  id?: string | number;
+  fullName?: string;
+  displayName?: string;
+  position?: { abbreviation?: string };
+};
 type EspnStat = { name?: string; value?: number };
 type EspnRosterPlayer = {
   athlete?: EspnAthlete;
+  position?: { abbreviation?: string };
   starter?: boolean;
   subbedIn?: boolean;
   subbedOut?: boolean;
@@ -33,7 +39,9 @@ type EspnRosterPlayer = {
 };
 type EspnRosterSide = { homeAway?: "home" | "away"; team?: { id?: string }; roster?: EspnRosterPlayer[] };
 type EspnKeyEvent = {
-  type?: { type?: string };
+  type?: { type?: string; text?: string };
+  text?: string;
+  shortText?: string;
   scoringPlay?: boolean;
   clock?: { value?: number };
   team?: { id?: string };
@@ -43,6 +51,30 @@ type EspnKeyEvent = {
 function statValue(stats: EspnStat[] | undefined, name: string): number {
   return stats?.find((s) => s.name === name)?.value ?? 0;
 }
+
+/** Najveća vrednost među statistikama čije ime odgovara obrascu (ESPN nazivi nisu garantovani). */
+function statMatching(stats: EspnStat[] | undefined, re: RegExp): number {
+  let best = 0;
+  for (const s of stats ?? []) if (s.name && re.test(s.name) && (s.value ?? 0) > best) best = s.value ?? 0;
+  return best;
+}
+
+/**
+ * Da li je događaj odbranjen ("saved") ili promašen ("missed") penal. Gol iz
+ * penala (scoringPlay) se ovde NE računa — on ide kroz običan tok golova.
+ * Gleda se tip događaja; tekst samo kad tip nedostaje.
+ */
+function classifyPenaltyEvent(ev: EspnKeyEvent): "saved" | "missed" | null {
+  const typeStr = `${ev.type?.type ?? ""} ${ev.type?.text ?? ""}`.toLowerCase().trim();
+  const hay = typeStr || `${ev.text ?? ""} ${ev.shortText ?? ""}`.toLowerCase();
+  if (!/penalt/.test(hay)) return null;
+  if (ev.scoringPlay) return null;
+  if (/sav/.test(hay)) return "saved";
+  if (/miss|wide|post|bar|over/.test(hay)) return "missed";
+  return null;
+}
+
+const isKeeperPosition = (abbr: string | undefined) => /^(g|gk|goalkeeper)$/i.test(abbr ?? "");
 
 export function parseEspnSummary(json: any): ExtractedMatch {
   const warnings: string[] = [];
@@ -73,9 +105,27 @@ export function parseEspnSummary(json: any): ExtractedMatch {
   const subOnMinuteByAthleteId = new Map<string, number>();
   const subOffMinuteByAthleteId = new Map<string, number>();
   const goalMinutes: { minute: number; forHome: boolean | null }[] = [];
+  const penaltyEvents: {
+    kind: "saved" | "missed";
+    minute: number;
+    participantIds: string[];
+    teamId: string | null;
+  }[] = [];
 
   for (const ev of keyEvents) {
     const minute = Math.round((ev.clock?.value ?? 0) / 60);
+    const penaltyKind = classifyPenaltyEvent(ev);
+    if (penaltyKind) {
+      penaltyEvents.push({
+        kind: penaltyKind,
+        minute,
+        participantIds: (ev.participants ?? [])
+          .map((x) => (x.athlete?.id != null ? String(x.athlete.id) : null))
+          .filter((x): x is string => x !== null),
+        teamId: ev.team?.id != null ? String(ev.team.id) : null,
+      });
+      continue;
+    }
     if (ev.type?.type === "substitution") {
       const [incoming, outgoing] = ev.participants ?? [];
       const inId = incoming?.athlete?.id != null ? String(incoming.athlete.id) : null;
@@ -91,6 +141,8 @@ export function parseEspnSummary(json: any): ExtractedMatch {
   }
 
   const players: ExtractedPlayerStats[] = [];
+  // athleteId → red u spisku, strana i da li je golman — za dodelu penala golmanu/izvođaču.
+  const byAthlete = new Map<string, { player: ExtractedPlayerStats; isHome: boolean; isKeeper: boolean }>();
 
   for (const side of rosters) {
     const isHome = side.homeAway === "home";
@@ -127,7 +179,7 @@ export function parseEspnSummary(json: any): ExtractedMatch {
         minutesPlayed = 0;
       }
 
-      players.push({
+      const entry: ExtractedPlayerStats = {
         worldfootballId: null,
         nameOnPage: displayName,
         minutesPlayed,
@@ -139,15 +191,86 @@ export function parseEspnSummary(json: any): ExtractedMatch {
         isHome,
         startedMatch: started,
         cameOnAt,
-      });
+        // Odbrane i penali iz statistike igrača (golman). Događaji ispod mogu samo da povećaju.
+        saves: statValue(p.stats, "saves"),
+        penaltiesSaved: statMatching(p.stats, /penalt.*sav/i),
+        penaltiesMissed: statMatching(p.stats, /penalt.*miss/i),
+      };
+      players.push(entry);
+      if (athleteId) {
+        byAthlete.set(athleteId, {
+          player: entry,
+          isHome,
+          isKeeper: isKeeperPosition(p.position?.abbreviation ?? p.athlete?.position?.abbreviation),
+        });
+      }
     }
   }
+
+  // --- Penali: odbranjen penal je +5 golmanu, a izvođaču −2 (i odbranjen i promašen).
+  // Određivanje golmana: učesnik događaja koji je golman; inače golman protivničke
+  // strane koji je u tom minutu bio u igri. Ako se ne može utvrditi, admin dobija
+  // upozorenje umesto pogađanja.
+  // Brojanje iz događaja ide odvojeno od statistike igrača, pa se uzima VEĆA vrednost
+  // (ne zbir) — kad ESPN daje oba, isti penal se ne računa dvaput.
+  const savedFromEvents = new Map<ExtractedPlayerStats, number>();
+  const missedFromEvents = new Map<ExtractedPlayerStats, number>();
+  const bump = (m: Map<ExtractedPlayerStats, number>, p: ExtractedPlayerStats) => m.set(p, (m.get(p) ?? 0) + 1);
+
+  for (const ev of penaltyEvents) {
+    const shooterId = ev.participantIds.find((id) => byAthlete.has(id) && !byAthlete.get(id)!.isKeeper) ?? null;
+    const shooter = shooterId ? byAthlete.get(shooterId)! : null;
+    const label = ev.kind === "saved" ? "odbranjen" : "promašen";
+    const shooterName = shooter?.player.nameOnPage ?? "izvođač nije utvrđen";
+
+    if (shooter) bump(missedFromEvents, shooter.player);
+
+    if (ev.kind === "missed") {
+      warnings.push(`Penal ${ev.minute}'. ${label}: ${shooterName} (−2) — proveri.`);
+      continue;
+    }
+
+    let keeper = ev.participantIds.map((id) => byAthlete.get(id)).find((x) => x?.isKeeper) ?? null;
+    if (!keeper) {
+      // Strana izvođača: iz njegovog reda u spisku, a ako njega nema — iz tima događaja.
+      const shooterIsHome =
+        shooter?.isHome ?? (ev.teamId !== null && homeTeamId !== null ? ev.teamId === homeTeamId : null);
+      if (shooterIsHome !== null) {
+        const candidates = [...byAthlete.entries()]
+          .filter(([, v]) => v.isKeeper && v.isHome !== shooterIsHome)
+          .filter(([id, v]) => {
+            const off = subOffMinuteByAthleteId.get(id);
+            const on = subOnMinuteByAthleteId.get(id);
+            const playingAt = v.player.startedMatch
+              ? off === undefined || off > ev.minute
+              : on !== undefined && on <= ev.minute && (off === undefined || off > ev.minute);
+            return playingAt;
+          })
+          .map(([, v]) => v);
+        keeper = candidates[0] ?? null;
+      }
+    }
+
+    if (keeper) {
+      bump(savedFromEvents, keeper.player);
+      warnings.push(
+        `Penal ${ev.minute}'. odbranjen: golman ${keeper.player.nameOnPage} (+5), izvođač ${shooterName} (−2) — proveri.`
+      );
+    } else {
+      warnings.push(
+        `Penal ${ev.minute}'. odbranjen (izvođač: ${shooterName}), ali golman nije utvrđen — upiši „odbranjen penal“ ručno u tabeli.`
+      );
+    }
+  }
+
+  for (const [player, n] of savedFromEvents) player.penaltiesSaved = Math.max(player.penaltiesSaved ?? 0, n);
+  for (const [player, n] of missedFromEvents) player.penaltiesMissed = Math.max(player.penaltiesMissed ?? 0, n);
 
   if (players.length === 0 && rosters.length > 0) {
     warnings.push("Postave postoje u ESPN odgovoru, ali nijedan igrač nije pročitan — proveri format ručno.");
   }
   warnings.push(
-    "Odbrane golmana ESPN daje po igraču (stats: saves), ali se ovaj pregled na njih ne oslanja — proveri ih ručno u tabeli ispod ako želiš."
+    "Odbrane golmana i penali su pročitani iz ESPN-a (stats: saves, događaji o penalima) — proveri ih u tabeli ispod; ESPN ih ne daje uvek."
   );
 
   return {
