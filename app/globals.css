@@ -66,7 +66,50 @@ body {
   }
 }
 
+/*
+ * Definicije za animacije koje se pozivaju iz običnog CSS-a ispod. Tailwind u
+ * izlaz stavlja @keyframes samo kad se koristi odgovarajuća `animate-*` klasa, pa
+ * bi ove (bez takve klase) tiho nestale — zato su ovde, van njega.
+ */
+@keyframes jersey-drop {
+  from { opacity: 0; transform: translateY(-18px) scale(0.9); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sub-in {
+  0% { opacity: 0; transform: translateY(150px) scale(0.9); }
+  70% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+
 @layer components {
+  /*
+   * Ulazak dresova na teren: svaki dres „padne“ na mesto, red po red (odozgo ka
+   * dole), a unutar reda sleva nadesno. Kašnjenje = red × 110ms + mesto u redu ×
+   * 45ms. Radi samo pri pojavljivanju elementa (otvaranje stranice, ili igrač koji
+   * ulazi u postavu), ne pri svakom ponovnom crtanju; fill-mode „backwards“ ne
+   * ostavlja nikakav trag posle kraja, pa ne smeta dodirima ni prozorčićima.
+   * Ko je isključio animacije u sistemu, ne dobija ništa (pravilo iznad).
+   */
+  .pitch-enter > * {
+    animation: jersey-drop 520ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(var(--row, 0) * 110ms + var(--col, 0) * 45ms + 60ms);
+  }
+  .pitch-enter > :nth-child(2), .bench-enter > :nth-child(2) { --col: 1; }
+  .pitch-enter > :nth-child(3), .bench-enter > :nth-child(3) { --col: 2; }
+  .pitch-enter > :nth-child(4), .bench-enter > :nth-child(4) { --col: 3; }
+  .pitch-enter > :nth-child(5), .bench-enter > :nth-child(5) { --col: 4; }
+  .pitch-enter > :nth-child(6), .bench-enter > :nth-child(6) { --col: 5; }
+  /* Auto-zamena (javna stranica tima): igrač sa klupe „izađe“ na teren posle ostalih, klizeći odozdo. */
+  .pitch-enter > .auto-sub-in {
+    animation: sub-in 900ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(var(--row, 0) * 110ms + var(--col, 0) * 45ms + 700ms);
+  }
+  /* Klupa uleti pošto se teren složi (4 reda × 110ms + malo). */
+  .bench-enter > * {
+    animation: jersey-drop 520ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(560ms + var(--col, 0) * 60ms);
+  }
+
   /* „Pređi na sadržaj" — vidljiv tek kad dobije fokus (prvi Tab na stranici). */
   .skip-link {
     position: absolute;

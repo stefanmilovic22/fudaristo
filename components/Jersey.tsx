@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { assetUrl } from "@/lib/asset-url";
+import { StatusBadge, isProblemStatus } from "@/components/StatusBadge";
 
 /**
  * Dres — osnovna vizuelna jedinica terena, po uzoru na FPL.
@@ -45,6 +46,8 @@ export type JerseyProps = {
   name?: string;
   /** Druga pločica — cena, poeni, ili šta god je relevantno. */
   detail?: string;
+  /** Isto što `detail`, ali kao element (npr. broj koji se odbrojava); `detail` ostaje za opis dugmeta. */
+  detailNode?: React.ReactNode;
   initials?: string;
   isCaptain?: boolean;
   isViceCaptain?: boolean;
@@ -73,6 +76,7 @@ export function Jersey({
   photoUrl,
   name,
   detail,
+  detailNode,
   initials,
   isCaptain,
   isViceCaptain,
@@ -89,6 +93,8 @@ export function Jersey({
   onViceCaptain,
 }: JerseyProps) {
   const t = useTranslations("pitch");
+  const tPlayers = useTranslations("players");
+  const statusTitle = (st: string) => tPlayers(`status_${st}` as never);
   const ink = readableInk(color);
 
   // --- Compact: samo dekorativni dresovi na početnoj strani, nepromenjeno. --
@@ -147,11 +153,13 @@ export function Jersey({
           <Armband label="V" tone="chalk" size="w-3.5 h-3.5 sm:w-4 sm:h-4" text="text-[8px]" />
         )}
 
-        {flag && (
-          <span
-            title={flag}
-            className="absolute top-0 left-0 w-3 h-3 rounded-full bg-danger-400 border-2 border-navy-950"
-          />
+        {isProblemStatus(flag) && (
+          // Ikonica statusa (povreda, suspenzija…) umesto crvene tačke. Sa leve strane
+          // na sredini visine dresa, da se ne preklapa sa GK/kapitenskom oznakom gore
+          // levo ni sa dugmetom × gore desno.
+          <span className="absolute left-0 top-[30%] -translate-x-1/4 z-[1]">
+            <StatusBadge status={flag} title={statusTitle(flag)} />
+          </span>
         )}
 
         {onRemove && (
@@ -169,7 +177,7 @@ export function Jersey({
           {name ?? "—"}
         </div>
         <div className="w-full rounded-b-[3px] bg-navy-950/85 text-chalk-50 text-[8px] leading-tight px-0.5 py-[1px] text-center truncate">
-          {detail ?? ""}
+          {detailNode ?? detail ?? ""}
         </div>
 
         {(onCaptain || onViceCaptain) && (
@@ -291,11 +299,13 @@ export function Jersey({
         {isCaptain && <Armband label="C" tone="gold" size="w-4 h-4" text="text-[8px]" />}
         {!isCaptain && isViceCaptain && <Armband label="V" tone="chalk" size="w-4 h-4" text="text-[8px]" />}
 
-        {flag && (
-          <span
-            title={flag}
-            className="absolute top-0 left-0 w-3 h-3 rounded-full bg-danger-400 border-2 border-navy-950"
-          />
+        {isProblemStatus(flag) && (
+          // Ikonica statusa (povreda, suspenzija…) umesto crvene tačke. Sa leve strane
+          // na sredini visine dresa, da se ne preklapa sa GK/kapitenskom oznakom gore
+          // levo ni sa dugmetom × gore desno.
+          <span className="absolute left-0 top-[30%] -translate-x-1/4 z-[1]">
+            <StatusBadge status={flag} title={statusTitle(flag)} />
+          </span>
         )}
 
         {onRemove && (
@@ -316,7 +326,7 @@ export function Jersey({
           {name ?? "—"}
         </div>
         <div className="w-full rounded-b-[5px] bg-navy-950/[0.88] text-chalk-50 text-[8.5px] leading-tight px-1 py-[2px] text-center truncate shadow-[0_2px_4px_rgba(0,0,0,0.25)]">
-          {detail ?? ""}
+          {detailNode ?? detail ?? ""}
         </div>
       </div>
 
@@ -375,7 +385,7 @@ function Armband({
 }) {
   return (
     <span
-      className={`absolute -top-1.5 -left-1 ${size} rounded-full ${text} font-bold flex items-center justify-center border-2 border-navy-950 ${
+      className={`absolute -top-1.5 -left-1 ${size} rounded-full ${text} font-bold flex items-center justify-center border-2 border-navy-950 animate-armband-pop ${
         tone === "gold" ? "bg-gold-400 text-navy-950" : "bg-chalk-50 text-navy-950"
       }`}
     >

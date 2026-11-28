@@ -782,7 +782,7 @@ function LineupStep({
       <Pitch>
         <div className="flex flex-col gap-3 xs:gap-4 sm:gap-7">
           {rows.map((row, i) => (
-            <PitchRow key={i}>{row.map((p) => render(p, true))}</PitchRow>
+            <PitchRow key={i} index={i}>{row.map((p) => render(p, true))}</PitchRow>
           ))}
         </div>
       </Pitch>

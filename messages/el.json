@@ -87,7 +87,8 @@
       "days": "d",
       "hours": "h",
       "minutes": "m",
-      "seconds": "s"
+      "seconds": "s",
+      "hurry": "Βιάσου — η προθεσμία λήγει!"
     },
     "myLeagues": "Οι λίγκες μου",
     "allLeagues": "Όλες οι λίγκες",

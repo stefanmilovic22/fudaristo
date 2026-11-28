@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
+import { STATUS_LABEL_STYLE } from "@/components/StatusBadge";
 import {
   BUDGET_LOCK_REASON,
   POSITIONS,
@@ -239,7 +240,13 @@ export function PlayerPicker({
                   )}
                   {playerFullName(p)}
                   {p.status !== "available" && (
-                    <span className="text-danger-400 text-[11px] ml-1.5">{p.status}</span>
+                    <span
+                      className={`text-[10px] font-bold rounded-full px-1.5 py-0.5 ml-1.5 ${
+                        STATUS_LABEL_STYLE[p.status] ?? "bg-navy-700 text-slate-300"
+                      }`}
+                    >
+                      {tPlayers(`status_${p.status}` as never)}
+                    </span>
                   )}
                 </span>
                 <span className="block text-[11px] text-slate-400 truncate">

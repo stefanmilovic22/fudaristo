@@ -242,7 +242,7 @@ export async function PriceMoversCard({ rows }: { rows: PriceChangeRow[] }) {
   const column = (title: string, list: PriceChangeRow[], up: boolean) => (
     <div className="min-w-0">
       <div className={`text-[11px] uppercase tracking-widest font-bold mb-1 ${up ? "text-pitch-400" : "text-danger-400"}`}>
-        {up ? "▲" : "▼"} {title}
+        <span className={`inline-block ${up ? "animate-arrow-up" : "animate-arrow-down"}`}>{up ? "▲" : "▼"}</span> {title}
       </div>
       {list.length === 0 ? (
         <p className="text-sm text-slate-500 py-2">{t("priceMoversNone")}</p>

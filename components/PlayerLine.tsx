@@ -1,6 +1,7 @@
 import { playerFullName, type Position } from "@/lib/fantasy-rules";
 import { JerseyIcon } from "@/components/JerseyIcon";
 import { Flag } from "@/components/Flag";
+import { STATUS_LABEL_STYLE } from "@/components/StatusBadge";
 
 export type PlayerLineData = {
   first_name: string;
@@ -15,14 +16,6 @@ export type PlayerLineData = {
   /** Dvoslovna oznaka države (players.nationality) i njen naziv za title/alt; zastavica se crta samo kad postoji. */
   nationality?: string | null;
   nationalityName?: string;
-};
-
-/** Boja oznake statusa: povreda/suspenzija crveno, neizvesno zlatno. */
-const STATUS_STYLE: Record<string, string> = {
-  injured: "bg-danger-400/15 text-danger-400",
-  suspended: "bg-danger-400/15 text-danger-400",
-  unavailable: "bg-danger-400/15 text-danger-400",
-  doubtful: "bg-gold-400/15 text-gold-300",
 };
 
 /**
@@ -72,7 +65,7 @@ export function PlayerLine({
         {statusLabel && (
           <span
             className={`shrink-0 text-[10px] font-bold rounded-full px-1.5 py-0.5 ${
-              STATUS_STYLE[player.status] ?? "bg-navy-700 text-slate-300"
+              STATUS_LABEL_STYLE[player.status] ?? "bg-navy-700 text-slate-300"
             }`}
           >
             {statusLabel}
@@ -82,7 +75,7 @@ export function PlayerLine({
       <span className="shrink-0 w-14 text-right tabular-nums text-slate-300 text-sm">
         {player.priceDelta ? (
           <span
-            className={`mr-0.5 text-[10px] ${player.priceDelta > 0 ? "text-pitch-400" : "text-danger-400"}`}
+            className={`mr-0.5 text-[10px] inline-block ${player.priceDelta > 0 ? "text-pitch-400 animate-arrow-up" : "text-danger-400 animate-arrow-down"}`}
             title={`${player.priceDelta > 0 ? "+" : ""}${player.priceDelta.toFixed(1)}`}
             aria-label={`${player.priceDelta > 0 ? "+" : ""}${player.priceDelta.toFixed(1)}`}
           >

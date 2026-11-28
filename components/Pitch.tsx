@@ -190,12 +190,15 @@ function Goal({ compact = false }: { compact?: boolean }) {
 }
 
 /** Jedan red igrača na terenu (linija formacije). */
-export function PitchRow({ children }: { children: React.ReactNode }) {
+export function PitchRow({ children, index = 0 }: { children: React.ReactNode; index?: number }) {
   // flex-nowrap na telefonu: red formacije NE sme da se prelomi — pet
   // odbrambenih u dva reda više ne liči na 5-3-2. Dresovi se već smanjuju
   // dovoljno da stanu, a min-w-0 dozvoljava da se skupe ako zatreba.
   return (
-    <div className="flex justify-center gap-1 xs:gap-1.5 sm:gap-4 flex-nowrap sm:flex-wrap">
+    <div
+      className="pitch-enter flex justify-center gap-1 xs:gap-1.5 sm:gap-4 flex-nowrap sm:flex-wrap"
+      style={{ "--row": index } as React.CSSProperties}
+    >
       {children}
     </div>
   );
@@ -235,7 +238,7 @@ export function Bench({
       </div>
 
       <div className={`bg-navy-800 px-2 py-3 sm:px-3 sm:py-4 ${dense ? "lg:py-2.5" : ""}`}>
-        <div className="flex justify-center items-start gap-1 xs:gap-1.5 sm:gap-4 flex-wrap">
+        <div className="bench-enter flex justify-center items-start gap-1 xs:gap-1.5 sm:gap-4 flex-wrap">
           {goalkeeper && (
             <>
               {goalkeeper}

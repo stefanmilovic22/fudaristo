@@ -14,6 +14,7 @@ import { PublicSquadPitch, type PublicEntry } from "@/components/PublicSquadPitc
 import type { BreakdownGroup } from "@/components/PlayerPointsBreakdownPopover";
 import { readableInk } from "@/lib/color";
 import { getCurrentUser } from "@/lib/supabase/current-user";
+import { CountUp } from "@/components/CountUp";
 import { PerformanceChart, type PerformancePoint } from "@/components/PerformanceChart";
 import { GameweekNav } from "@/components/GameweekNav";
 import { TeamSideCards } from "@/components/TeamSideCards";
@@ -436,7 +437,7 @@ async function Shell({
             <Stat value={transferCost ? transferCost : 0} label={t("transferCostLabel")} danger={Boolean(transferCost)} />
             <div className="bg-gradient-to-br from-gold-400 to-[#3E86F0] rounded-lg py-1.5 px-1 text-navy-950">
               <div className="font-display text-2xl sm:text-3xl font-bold leading-none tabular-nums">
-                {gameweekPoints ?? dash}
+                {gameweekPoints != null ? <CountUp value={gameweekPoints} delay={900} duration={900} pulse /> : dash}
               </div>
               <div className="text-[10px] sm:text-xs font-semibold mt-1 leading-tight">{t("gwPointsLabel")}</div>
             </div>

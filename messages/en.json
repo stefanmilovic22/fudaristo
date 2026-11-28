@@ -87,7 +87,8 @@
       "days": "d",
       "hours": "h",
       "minutes": "m",
-      "seconds": "s"
+      "seconds": "s",
+      "hurry": "Hurry — the deadline is close!"
     },
     "myLeagues": "My leagues",
     "allLeagues": "All leagues",

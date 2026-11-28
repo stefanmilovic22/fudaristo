@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Pitch, Bench } from "@/components/Pitch";
 import { Jersey } from "@/components/Jersey";
+import { CountUp } from "@/components/CountUp";
 import { PlayerPointsBreakdownPopover, type BreakdownGroup } from "@/components/PlayerPointsBreakdownPopover";
 import { type Position } from "@/lib/fantasy-rules";
 
@@ -50,16 +51,35 @@ export function PublicSquadPitch({
   const tPos = useTranslations("positions");
   const [openId, setOpenId] = useState<string | null>(null);
 
+  // Igrač kola: najviše poena među onima na terenu (sa kapitenskim množiocem); remi → prvi.
+  let bestId: string | null = null;
+  let bestPoints = 0;
+  for (const line of rows) {
+    for (const e of line) {
+      const pts = e.points * e.multiplier;
+      if (pts > bestPoints) {
+        bestPoints = pts;
+        bestId = e.id;
+      }
+    }
+  }
+
   return (
     <>
       <Pitch compact>
         <div className="flex flex-col justify-between h-full gap-3 xs:gap-4 sm:gap-6 lg:gap-2 py-1 sm:py-2">
           {rows.map((line, i) => (
-            <div key={i} className="flex justify-center gap-2 sm:gap-4 flex-wrap">
-              {line.map((e) => (
+            <div
+              key={i}
+              className="pitch-enter flex justify-center gap-2 sm:gap-4 flex-wrap"
+              style={{ "--row": i } as React.CSSProperties}
+            >
+              {line.map((e, col) => (
                 <EntrySlot
                   key={e.id}
                   entry={e}
+                  countDelay={450 + i * 110 + col * 45}
+                  isBest={e.id === bestId}
                   open={openId === e.id}
                   onToggle={() => setOpenId((cur) => (cur === e.id ? null : e.id))}
                   autoSubLabel={autoSubLabel}
@@ -76,6 +96,7 @@ export function PublicSquadPitch({
           benchGk ? (
             <EntrySlot
               entry={benchGk}
+              countDelay={1050}
               open={openId === benchGk.id}
               onToggle={() => setOpenId((cur) => (cur === benchGk.id ? null : benchGk.id))}
               autoSubLabel={autoSubLabel}
@@ -88,6 +109,7 @@ export function PublicSquadPitch({
           <EntrySlot
             key={e.id}
             entry={e}
+            countDelay={1110 + i * 60}
             open={openId === e.id}
             onToggle={() => setOpenId((cur) => (cur === e.id ? null : e.id))}
             autoSubLabel={autoSubLabel}
@@ -105,8 +127,14 @@ function EntrySlot({
   onToggle,
   autoSubLabel,
   positionLabel,
+  countDelay = 0,
+  isBest = false,
 }: {
   entry: PublicEntry;
+  /** Kad počinje odbrojavanje poena (posle ulaska dresa). */
+  countDelay?: number;
+  /** Igrač kola — posle odbrojavanja dobija zvezdicu i sjaj. */
+  isBest?: boolean;
   open: boolean;
   onToggle: () => void;
   autoSubLabel: string;
@@ -122,12 +150,26 @@ function EntrySlot({
     entry.multiplier === 3 ? t("tripleX3") : entry.multiplier === 2 ? t("captainX2") : null;
 
   return (
-    <div ref={anchorRef} className="relative">
+    <div ref={anchorRef} className={`relative ${entry.autoSubbedIn ? "auto-sub-in" : ""}`}>
+      {entry.autoSubbedIn && (
+        <span
+          aria-hidden
+          className="absolute -top-3 left-1/2 -translate-x-1/2 z-10 text-pitch-400 text-xs leading-none animate-sub-arrow drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]"
+          style={{ animationDelay: `${countDelay + 700}ms` }}
+        >
+          ▲
+        </span>
+      )}
+      <div
+        className={isBest ? "animate-star-glow" : undefined}
+        style={isBest ? { animationDelay: `${countDelay + 850}ms`, animationFillMode: "both" } : undefined}
+      >
       <Jersey
         color={entry.color}
         photoUrl={entry.jerseyPhotoUrl}
         name={entry.lastName || entry.firstName}
         detail={`${displayPoints}`}
+        detailNode={<CountUp value={displayPoints} delay={countDelay} />}
         initials={entry.short}
         isCaptain={entry.isCaptain}
         isViceCaptain={entry.isViceCaptain}
@@ -136,6 +178,17 @@ function EntrySlot({
         isGoalkeeper={entry.position === "GK"}
         onClick={onToggle}
       />
+      </div>
+      {isBest && (
+        <span
+          aria-hidden
+          title="⭐"
+          className="absolute -top-2 -right-1 z-10 text-base leading-none animate-star-pop drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]"
+          style={{ animationDelay: `${countDelay + 850}ms` }}
+        >
+          ⭐
+        </span>
+      )}
       {open && (
         <PlayerPointsBreakdownPopover
           anchorRef={anchorRef}

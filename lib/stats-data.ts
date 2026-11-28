@@ -71,7 +71,7 @@ export const loadStats = unstable_cache(
       const { data: gwStatRows } = await supabase
         .from("player_gameweek_stats")
         .select(
-          "player_id, fantasy_points, players(first_name, last_name, position, clubs(name, short_name, primary_color))"
+          "player_id, fantasy_points, players(first_name, last_name, position, clubs(name, short_name, primary_color, jersey_photo_url))"
         )
         .eq("gameweek_id", finalized.data.id);
 
@@ -80,7 +80,15 @@ export const loadStats = unstable_cache(
       const pointsByPlayer = new Map<string, number>();
       const metaByPlayer = new Map<
         string,
-        { name: string; fullName: string; clubName: string; clubShort: string; clubColor: string; position: Position }
+        {
+          name: string;
+          fullName: string;
+          clubName: string;
+          clubShort: string;
+          clubColor: string;
+          jerseyPhotoUrl: string | null;
+          position: Position;
+        }
       >();
       for (const r of (gwStatRows ?? []) as any[]) {
         pointsByPlayer.set(r.player_id, (pointsByPlayer.get(r.player_id) ?? 0) + (r.fantasy_points ?? 0));
@@ -91,6 +99,7 @@ export const loadStats = unstable_cache(
             clubName: r.players.clubs?.name ?? "?",
             clubShort: r.players.clubs?.short_name ?? "?",
             clubColor: r.players.clubs?.primary_color ?? "#8494AC",
+            jerseyPhotoUrl: r.players.clubs?.jersey_photo_url ?? null,
             position: r.players.position as Position,
           });
         }
@@ -115,6 +124,7 @@ export const loadStats = unstable_cache(
               clubName: meta.clubName,
               clubShort: meta.clubShort,
               clubColor: meta.clubColor,
+              jerseyPhotoUrl: meta.jerseyPhotoUrl,
               position: meta.position,
               points: pointsByPlayer.get(id) ?? 0,
             };
@@ -131,7 +141,7 @@ export const loadStats = unstable_cache(
     let bestXI: TeamOfWeekData | null = null;
     const { data: seasonRows } = await supabase
       .from("players")
-      .select("id, first_name, last_name, position, total_points, clubs(name, short_name, primary_color)")
+      .select("id, first_name, last_name, position, total_points, clubs(name, short_name, primary_color, jersey_photo_url)")
       .eq("is_active", true)
       .gt("total_points", 0);
     const seasonPlayers = (seasonRows ?? []) as any[];
@@ -153,6 +163,7 @@ export const loadStats = unstable_cache(
               clubName: p.clubs?.name ?? "?",
               clubShort: p.clubs?.short_name ?? "?",
               clubColor: p.clubs?.primary_color ?? "#8494AC",
+              jerseyPhotoUrl: p.clubs?.jersey_photo_url ?? null,
               position: p.position as Position,
               points: p.total_points ?? 0,
             };

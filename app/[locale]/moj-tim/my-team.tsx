@@ -124,6 +124,10 @@ export function MyTeam({
   // sačuvani squad_order iz baze — ranije se redosled uvek računao po ceni i
   // korisnik ga nije mogao menjati.
   const [benchRank, setBenchRank] = useState<Map<string, number>>(() => initialBenchRank(squad));
+  // Animacija transfera: „duh“ starog igrača (smanji se i nestane) i oznaka mesta na
+  // kome novi dres uleti. Čisto vizuelno — ne utiče na podatke ni na dodir.
+  const [ghosts, setGhosts] = useState<Record<string, SelectablePlayer>>({});
+  const [changedSlots, setChangedSlots] = useState<Set<string>>(new Set());
   const [transferSlot, setTransferSlot] = useState<string | null>(null);
   const [swapSlot, setSwapSlot] = useState<string | null>(null);
   // Meni igrača je sakriven za ovo mesto, a mesto je i dalje izabrano: korisnik je
@@ -253,8 +257,29 @@ export function MyTeam({
     setTransferSlot(slotKey);
   }
 
+  /** Pokreće izlaz starog i ulazak novog dresa na mestu `slotKey`. */
+  function animateSwap(slotKey: string, oldPlayer: SelectablePlayer) {
+    setGhosts((g) => ({ ...g, [slotKey]: oldPlayer }));
+    setChangedSlots((c) => new Set(c).add(slotKey));
+    window.setTimeout(() => {
+      setGhosts((g) => {
+        const next = { ...g };
+        delete next[slotKey];
+        return next;
+      });
+    }, 450);
+    window.setTimeout(() => {
+      setChangedSlots((c) => {
+        const next = new Set(c);
+        next.delete(slotKey);
+        return next;
+      });
+    }, 950);
+  }
+
   function chooseReplacement(p: SelectablePlayer) {
     if (!activeSlot) return;
+    animateSwap(activeSlot.key, activeSlot.current);
     setReplacements((prev) => {
       const next = new Map(prev);
       next.set(activeSlot.key, p);
@@ -264,6 +289,8 @@ export function MyTeam({
   }
 
   function cancelReplacement(slotKey: string) {
+    const replaced = slotByKey.get(slotKey);
+    if (replaced?.replacement) animateSwap(slotKey, replaced.replacement);
     setReplacements((prev) => {
       const next = new Map(prev);
       next.delete(slotKey);
@@ -273,6 +300,7 @@ export function MyTeam({
   }
 
   function discardAll() {
+    for (const s of slots) if (s.replacement) animateSwap(s.key, s.replacement);
     setReplacements(new Map());
     setLineup(
       new Map(
@@ -718,6 +746,9 @@ export function MyTeam({
       hint={tInfo("swapHint")}
       arrowCaption={tInfo("benchOrder")}
     >
+      {/* key = igrač: kad se igrač na mestu promeni, wrapper se ponovo napravi pa novi
+          dres odigra ulazak (animate-jersey-in); duh starog igrača ide preko njega. */}
+      <div key={s.current.id} className={changedSlots.has(s.key) ? "animate-jersey-in" : undefined}>
       <Jersey
         color={s.current.club_color}
         photoUrl={s.current.club_jersey_photo_url}
@@ -757,6 +788,26 @@ export function MyTeam({
         onCaptain={onPitch ? () => setCaptain(s.key) : undefined}
         onViceCaptain={onPitch ? () => setVice(s.key) : undefined}
       />
+      </div>
+      {ghosts[s.key] && (
+        <div aria-hidden className="absolute inset-0 z-10 pointer-events-none animate-jersey-out">
+          <Jersey
+            color={ghosts[s.key].club_color}
+            photoUrl={ghosts[s.key].club_jersey_photo_url}
+            name={playerShirtName(ghosts[s.key])}
+            detail={opponentByClub[ghosts[s.key].club_id] ?? formatEUR(ghosts[s.key].price)}
+            initials={ghosts[s.key].club_short}
+            isGoalkeeper={ghosts[s.key].position === "GK"}
+            positionLabel={
+              onPitch
+                ? undefined
+                : s.current.position === "GK"
+                  ? tPos("shortGK")
+                  : `${benchOutfield.findIndex((b) => b.key === s.key) + 1} · ${tPos(`short${s.current.position}`)}`
+            }
+          />
+        </div>
+      )}
     </JerseySlot>
   );
 
@@ -838,7 +889,7 @@ export function MyTeam({
           <Pitch>
             <div className="flex flex-col gap-2 xs:gap-3 sm:gap-4">
               {rows.map((row, i) => (
-                <PitchRow key={i}>{row.map((s) => renderSlot(s, true))}</PitchRow>
+                <PitchRow key={i} index={i}>{row.map((s) => renderSlot(s, true))}</PitchRow>
               ))}
             </div>
           </Pitch>

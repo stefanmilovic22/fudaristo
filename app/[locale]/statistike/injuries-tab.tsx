@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { STATUS_LABEL_STYLE } from "@/components/StatusBadge";
 import { ClubBadge } from "@/components/ClubBadge";
 import { JerseyIcon } from "@/components/JerseyIcon";
 import { LocalTime } from "@/components/LocalTime";
@@ -32,12 +33,6 @@ export type InjuriesData = {
 };
 
 const SEVERITY: Record<string, number> = { injured: 0, suspended: 1, doubtful: 2, unavailable: 3 };
-const STATUS_STYLE: Record<string, string> = {
-  injured: "bg-danger-400/15 text-danger-400",
-  suspended: "bg-danger-400/15 text-danger-400",
-  unavailable: "bg-danger-400/15 text-danger-400",
-  doubtful: "bg-gold-400/15 text-gold-300",
-};
 
 const WHEN = { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" } as const;
 const DAY = { day: "numeric", month: "numeric" } as const;
@@ -104,7 +99,7 @@ export function InjuriesTab({ data }: { data: InjuriesData | null }) {
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         <span className="font-semibold truncate max-w-full">{playerFullName(p)}</span>
                         <span
-                          className={`shrink-0 text-[10px] font-bold rounded-full px-1.5 py-0.5 ${STATUS_STYLE[p.status] ?? "bg-navy-700 text-slate-300"}`}
+                          className={`shrink-0 text-[10px] font-bold rounded-full px-1.5 py-0.5 ${STATUS_LABEL_STYLE[p.status] ?? "bg-navy-700 text-slate-300"}`}
                         >
                           {tPlayers(`status_${p.status}` as "status_injured")}
                         </span>

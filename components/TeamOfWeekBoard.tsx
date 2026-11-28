@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Pitch, PitchRow } from "@/components/Pitch";
+import { assetUrl } from "@/lib/asset-url";
 
 export type TeamOfWeekPlayer = {
   id: string;
@@ -12,6 +13,8 @@ export type TeamOfWeekPlayer = {
   clubName: string;
   clubShort: string;
   clubColor: string;
+  /** Fotografija dresa kluba (clubs.jersey_photo_url); bez nje ostaje jednobojan dres. */
+  jerseyPhotoUrl?: string | null;
   position: "GK" | "DEF" | "MID" | "FWD";
   points: number;
 };
@@ -54,17 +57,52 @@ function TeamOfWeekJersey({
   points,
   initials,
   isGoalkeeper,
+  photoUrl,
 }: {
   color: string;
   name: string;
   points: number;
   initials: string;
   isGoalkeeper?: boolean;
+  photoUrl?: string | null;
 }) {
   const t = useTranslations("pitch");
   const ink = readableInk(color);
+  // Fotografija dresa — isto kao na „Moj tim“ (Jersey.tsx): slika je široka kao
+  // cela pločica, okvir drži odnos 58:63, a traka sa imenom blago prekriva donji
+  // rub dresa, pa su svi dresovi u redu iste visine.
+  if (photoUrl) {
+    return (
+      <div className="relative flex flex-col items-center w-16 xs:w-[74px] sm:w-20 shrink min-w-0">
+        <div
+          className={`relative w-full aspect-[58/63] overflow-hidden flex items-end drop-shadow-[0_2px_3px_rgba(0,0,0,0.3)] ${
+            isGoalkeeper ? "border-2 border-dashed border-gold-300 rounded-sm" : ""
+          }`}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- mala statička slika dresa, kao u Jersey.tsx */}
+          <img src={assetUrl(photoUrl)} alt="" loading="lazy" decoding="async" className="w-full h-auto block self-start" />
+        </div>
+        {isGoalkeeper && (
+          <span
+            title={t("goalkeeper")}
+            aria-hidden
+            className="absolute -top-1 -left-1 w-3.5 h-3.5 rounded-full bg-gold-400 text-navy-950 text-[8px] font-bold grid place-items-center ring-2 ring-navy-950"
+          >
+            GK
+          </span>
+        )}
+        <div className="relative w-full -mt-[3px] rounded-t-[3px] bg-chalk-50 text-navy-950 text-[10px] font-semibold leading-tight px-1 py-[2px] text-center break-words [overflow-wrap:anywhere] shadow-[0_1px_2px_rgba(0,0,0,0.25)]">
+          {name}
+        </div>
+        <div className="w-full rounded-b-[3px] bg-navy-950/85 text-chalk-50 text-[10px] leading-tight px-1 py-[2px] text-center">
+          {points}
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="relative flex flex-col items-center w-16 xs:w-[74px] sm:w-20">
+    <div className="relative flex flex-col items-center w-16 xs:w-[74px] sm:w-20 shrink min-w-0">
       <div className="relative block w-11 xs:w-12 sm:w-[52px]">
         <svg viewBox="0 0 100 76" className="w-full drop-shadow-[0_2px_3px_rgba(0,0,0,0.45)]">
           <path
@@ -92,7 +130,7 @@ function TeamOfWeekJersey({
           </span>
         )}
       </div>
-      <div className="w-full mt-1 rounded-t-[3px] bg-chalk-50 text-navy-950 text-[10px] font-semibold leading-tight px-1 py-[2px] text-center break-words">
+      <div className="w-full mt-1 rounded-t-[3px] bg-chalk-50 text-navy-950 text-[10px] font-semibold leading-tight px-1 py-[2px] text-center break-words [overflow-wrap:anywhere]">
         {name}
       </div>
       <div className="w-full rounded-b-[3px] bg-navy-950/85 text-chalk-50 text-[10px] leading-tight px-1 py-[2px] text-center">
@@ -142,7 +180,7 @@ export function TeamOfWeekBoard({
       <Pitch>
         <div className="flex flex-col gap-2 xs:gap-3 sm:gap-4">
           {rows.map((row, i) => (
-            <PitchRow key={i}>
+            <PitchRow key={i} index={i}>
               {row.map((p) => (
                 <TeamOfWeekJersey
                   key={p.id}
@@ -151,6 +189,7 @@ export function TeamOfWeekBoard({
                   points={p.points}
                   initials={p.clubShort}
                   isGoalkeeper={p.position === "GK"}
+                  photoUrl={p.jerseyPhotoUrl}
                 />
               ))}
             </PitchRow>

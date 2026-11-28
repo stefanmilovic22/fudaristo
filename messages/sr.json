@@ -87,7 +87,8 @@
       "days": "d",
       "hours": "h",
       "minutes": "min",
-      "seconds": "s"
+      "seconds": "s",
+      "hurry": "Požuri — rok ističe!"
     },
     "myLeagues": "Moje lige",
     "allLeagues": "Sve lige",

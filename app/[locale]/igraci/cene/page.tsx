@@ -99,8 +99,12 @@ async function Card({
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
-              <tr key={r.playerId} className="border-t border-navy-700">
+            {rows.map((r, i) => (
+              <tr
+                key={r.playerId}
+                className={`border-t border-navy-700 ${tone === "up" ? "animate-row-flash-up" : "animate-row-flash-down"}`}
+                style={{ animationDelay: `${Math.min(i, 12) * 70}ms` }}
+              >
                 <td className="py-2.5 pl-4 pr-2">
                   <span className="inline-flex items-center gap-2 min-w-0">
                     <ClubBadge short={r.clubShort} color={r.clubColor} size={22} />
@@ -109,7 +113,10 @@ async function Card({
                 </td>
                 <td className="py-2.5 px-2 text-right tabular-nums text-slate-400">{r.oldPrice.toFixed(1)}</td>
                 <td className={`py-2.5 px-2 text-right tabular-nums font-bold ${color}`}>
-                  {tone === "up" ? "▲" : "▼"} {r.newPrice.toFixed(1)}
+                  <span className={`inline-block ${tone === "up" ? "animate-arrow-up" : "animate-arrow-down"}`}>
+                    {tone === "up" ? "▲" : "▼"}
+                  </span>{" "}
+                  {r.newPrice.toFixed(1)}
                 </td>
                 <td className="py-2.5 pl-2 pr-4 text-right tabular-nums text-slate-400">
                   {showNet ? (

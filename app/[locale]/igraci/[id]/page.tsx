@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { STATUS_LABEL_STYLE } from "@/components/StatusBadge";
 import { unstable_cache } from "next/cache";
 import { Link } from "@/i18n/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -178,14 +179,17 @@ export default async function IgracPage({ params }: { params: Promise<{ locale: 
             {club.name} · {tPos(`label${player.position}` as never)} · {Number(player.price).toFixed(1)}M
             {delta !== 0 && (
               <span className={`ml-1.5 font-bold ${delta > 0 ? "text-pitch-400" : "text-danger-400"}`}>
-                {delta > 0 ? "▲ +" : "▼ "}
+                <span className={`inline-block ${delta > 0 ? "animate-arrow-up" : "animate-arrow-down"}`}>
+                  {delta > 0 ? "▲" : "▼"}
+                </span>{" "}
+                {delta > 0 ? "+" : ""}
                 {delta.toFixed(1)}
               </span>
             )}
           </p>
           {unavailable && (
             <p className="mt-2 inline-flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="font-bold rounded-full px-2 py-0.5 bg-danger-400/15 text-danger-400">
+              <span className={`font-bold rounded-full px-2 py-0.5 ${STATUS_LABEL_STYLE[player.status] ?? "bg-danger-400/15 text-danger-400"}`}>
                 {t(`status_${player.status}` as never)}
               </span>
               {reasonText && <span className="text-slate-300">{reasonText}</span>}
