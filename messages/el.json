@@ -586,7 +586,8 @@
     "benchEarlier": "Νωρίτερα στον πάγκο",
     "benchLater": "Αργότερα στον πάγκο",
     "benchReordered": "Ο {name} είναι τώρα {n}ος στη σειρά για να μπει από τον πάγκο.",
-    "benchOrder": "Σειρά πάγκου"
+    "benchOrder": "Σειρά πάγκου",
+    "price": "Τιμή"
   },
   "team": {
     "pointsHistory": "Βαθμοί ανά αγωνιστική",

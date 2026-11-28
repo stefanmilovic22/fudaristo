@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 /**
  * Broj koji se „odbroji“ od nule do prave vrednosti (poeni na stranici tima).
@@ -30,15 +30,17 @@ export function CountUp({
 }) {
   const [shown, setShown] = useState(value);
   const [done, setDone] = useState(false);
-  const started = useRef(false);
 
+  // Efekat MORA biti ponovljiv: React u razvojnom režimu (StrictMode) pokrene efekat,
+  // odmah ga očisti i pokrene ponovo. Ranija verzija je pamtila „već krenulo“ u ref-u,
+  // pa bi drugo pokretanje preskočila, a čišćenje je već ugasilo prvo — broj bi
+  // ostajao na nuli. Sada svako pokretanje kreće iznova, a čišćenje sve gasi.
   useEffect(() => {
-    if (started.current) return;
-    started.current = true;
     const reduce =
       typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce || value === 0) return;
 
+    setDone(false);
     setShown(0);
     let raf = 0;
     const timer = window.setTimeout(() => {

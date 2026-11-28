@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
-import { playerFullName, type Position } from "@/lib/fantasy-rules";
+import { formatEUR, playerFullName, type Position } from "@/lib/fantasy-rules";
 import { LocalTime } from "@/components/LocalTime";
 import { FdrChip } from "@/components/FdrChip";
 import { JerseyIcon } from "@/components/JerseyIcon";
@@ -100,6 +100,8 @@ export type PlayerInfoPopoverProps = {
     position: Position;
     total_points: number;
     avg_rating: number | null;
+    /** Trenutna cena igrača (M€) — kad postoji, dobija svoju pločicu uz poene i ocenu. */
+    price?: number;
     /** Fotografija dresa kluba — prikazuje se u zaglavlju panela na telefonu. */
     club_jersey_photo_url?: string | null;
   };
@@ -231,6 +233,8 @@ export function PlayerInfoPopover({ anchorRef, player, fixtures, onClose, action
     </span>
   );
 
+  const tileCount = 1 + (player.avg_rating !== null ? 1 : 0) + (player.price !== undefined ? 1 : 0);
+  const tileCols = tileCount >= 3 ? "grid-cols-3" : "grid-cols-2";
   const statTiles = (
     <>
       <div className="px-2.5 py-2 bg-navy-900 rounded-lg">
@@ -242,6 +246,14 @@ export function PlayerInfoPopover({ anchorRef, player, fixtures, onClose, action
           <span className="block text-[10px] uppercase tracking-wide text-slate-400">{t("rating")}</span>
           <span className="font-display font-bold text-2xl text-gold-300 tabular-nums">
             {player.avg_rating.toFixed(1)}
+          </span>
+        </div>
+      )}
+      {player.price !== undefined && (
+        <div className="px-2.5 py-2 bg-navy-900 rounded-lg">
+          <span className="block text-[10px] uppercase tracking-wide text-slate-400">{t("price")}</span>
+          <span className="font-display font-bold text-2xl text-gold-300 tabular-nums whitespace-nowrap">
+            {formatEUR(player.price)}
           </span>
         </div>
       )}
@@ -299,7 +311,7 @@ export function PlayerInfoPopover({ anchorRef, player, fixtures, onClose, action
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 mt-3">{statTiles}</div>
+          <div className={`grid ${tileCols} gap-2 mt-3`}>{statTiles}</div>
 
           <p className="text-[10px] uppercase tracking-wide text-slate-500 mt-3 mb-1.5">{t("nextMatches")}</p>
           <div className="flex flex-wrap gap-1.5">
@@ -394,7 +406,7 @@ export function PlayerInfoPopover({ anchorRef, player, fixtures, onClose, action
         <span className="text-slate-400 text-xs truncate">{player.club_name}</span>
       </div>
 
-      <div className="grid grid-cols-2 gap-1.5 mt-3 mb-2.5">{statTiles}</div>
+      <div className={`grid ${tileCols} gap-1.5 mt-3 mb-2.5`}>{statTiles}</div>
 
       <p className="text-[10px] uppercase tracking-wide text-slate-500 mb-1">{t("nextMatches")}</p>
       <div className="flex flex-col">

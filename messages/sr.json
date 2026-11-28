@@ -586,7 +586,8 @@
     "benchEarlier": "Ranije na klupi",
     "benchLater": "Kasnije na klupi",
     "benchReordered": "{name} je sada {n}. na redu za ulazak sa klupe.",
-    "benchOrder": "Redosled na klupi"
+    "benchOrder": "Redosled na klupi",
+    "price": "Cena"
   },
   "team": {
     "pointsHistory": "Poeni po kolima",
