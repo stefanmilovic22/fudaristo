@@ -2,7 +2,7 @@ import { Link } from "@/i18n/navigation";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { localePath } from "@/lib/locale-path";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
 import {
   getActivePlayersCached,
   getAvgRatingsCached,
@@ -68,9 +68,9 @@ export default async function MojTimPage({
       .select("team_name, team_color, total_points, budget_remaining, free_transfers, favorite_club_id, clubs(name)")
       .eq("id", user.id)
       .single();
-  const readSquad = () =>
+  const readSquad = (client: typeof supabase = supabase) =>
     targetGw
-      ? supabase
+      ? client
           .from("squads")
           .select(
             "player_id, is_starting, squad_order, is_captain, is_vice_captain, purchase_price, players(id, first_name, last_name, position, price, status, club_id, total_points, clubs(name, short_name, primary_color, jersey_photo_url))"
@@ -147,10 +147,29 @@ export default async function MojTimPage({
   // timom bi tada video prazan builder (i budžet 0.9M). Pri grešci pokušaj ponovo,
   // pa ako i dalje ne ide — prikaži grešku umesto builder-a.
   let squadError: { message: string; code?: string } | null = squadRes.error ?? null;
+  // Poslednji odgovor prenosa: definitivno „nema ranijeg sastava“ je jedini
+  // pravi razlog za prazan builder. Greška prenosa ili „not_authenticated“
+  // (sesija se na trenutak nije prepoznala) NIJE dokaz da je korisnik nov — baza
+  // tada vrati prazan skup bez greške, pa je korisnik sa timom video builder do
+  // prvog osvežavanja stranice.
+  let lastCarry = carry;
+  const carryUnreliable = () =>
+    !lastCarry ||
+    Boolean(lastCarry.error) ||
+    (lastCarry.data?.ok === false &&
+      lastCarry.data.reason !== "no_previous_squad" &&
+      lastCarry.data.reason !== "already_has_squad");
   if (targetGw && (squadError || !squadRows || squadRows.length === 0)) {
     // Sastava za ovo kolo nije bilo u trenutku čitanja — prenos ga je upravo
     // mogao napraviti (i dodati slobodan transfer), pa se oba čitaju ponovo.
     for (let attempt = 0; attempt < 3; attempt++) {
+      // Ako prenos nije dao pouzdan odgovor, pokušaj ga ponovo (bezbedno: ne radi
+      // ništa kad sastav već postoji).
+      if (carryUnreliable()) {
+        if (attempt > 0) await new Promise((r) => setTimeout(r, 250 * attempt));
+        lastCarry = (await supabase.rpc("carry_over_squad", { p_gameweek_id: targetGw.id })) as typeof carry;
+        if (lastCarry?.error) console.error("[moj-tim] carry_over_squad (ponovo):", user.id, lastCarry.error.message);
+      }
       const [freshProfile, freshSquad] = await Promise.all([readProfile(), readSquad()]);
       profile = freshProfile.data ?? profile;
       squadRows = freshSquad.data;
@@ -159,9 +178,46 @@ export default async function MojTimPage({
         console.error("[moj-tim] čitanje sastava:", user.id, squadError.message);
         continue;
       }
-      // Prenos je prijavio da je kopirao sastav, a ovde ga još nema: sačekaj trenutak.
-      if ((!squadRows || squadRows.length === 0) && carry?.data?.ok === true) continue;
+      if (squadRows && squadRows.length > 0) break;
+      // Prenos je prijavio da je kopirao sastav, a ovde ga još nema, ili njegov
+      // odgovor nije pouzdan: probaj još.
+      if (lastCarry?.data?.ok === true || carryUnreliable()) continue;
       break;
+    }
+
+    // Poslednja linija odbrane: i dalje prazno. Proveri bez RLS-a (service role,
+    // samo za ovog, već prijavljenog korisnika) da li on ZAISTA nema nijedan
+    // sastav. Ako ima — popravi prenos i pročitaj sastav; ako ni tada ne ide,
+    // prikaži grešku umesto builder-a sa budžetom 100M.
+    if (!squadError && (!squadRows || squadRows.length === 0) && carryUnreliable()) {
+      try {
+        const admin = createServiceRoleClient();
+        const { count } = await admin
+          .from("squads")
+          .select("*", { count: "exact", head: true })
+          .eq("user_id", user.id);
+        if ((count ?? 0) > 0) {
+          console.error("[moj-tim] prazan sastav za korisnika koji ga ima — popravljam:", user.id);
+          await admin.rpc("carry_over_all_squads", { p_gameweek_id: targetGw.id });
+          const [p, s] = await Promise.all([
+            admin
+              .from("users")
+              .select("team_name, team_color, total_points, budget_remaining, free_transfers, favorite_club_id, clubs(name)")
+              .eq("id", user.id)
+              .single(),
+            readSquad(admin as unknown as typeof supabase),
+          ]);
+          profile = (p.data as typeof profile) ?? profile;
+          squadRows = s.data;
+          squadError = s.error ?? null;
+          if (!squadError && (!squadRows || squadRows.length === 0)) {
+            squadError = { message: "Sastav korisnika nije mogao da se učita (prazan odgovor)." };
+          }
+        }
+      } catch (e) {
+        console.error("[moj-tim] provera sastava:", user.id, e);
+        squadError = { message: "Sastav korisnika nije mogao da se proveri." };
+      }
     }
   }
 

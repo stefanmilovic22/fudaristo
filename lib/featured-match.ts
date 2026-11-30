@@ -20,7 +20,9 @@ export function pickFeaturedMatch<
   M extends { status?: string; home?: { name?: string }; away?: { name?: string } },
 >(matches: M[], tableRank: Map<string, number> = new Map()): M | null {
   const upcoming = matches.filter((m) => !m.status || m.status === "scheduled");
-  const pool = upcoming.length > 0 ? upcoming : matches;
+  // Odložen meč nikad nije „meč kola“ — ni kad su svi ostali već odigrani.
+  const notPostponed = matches.filter((m) => m.status !== "postponed");
+  const pool = upcoming.length > 0 ? upcoming : notPostponed.length > 0 ? notPostponed : matches;
   if (pool.length === 0) return null;
 
   const score = (m: M) => {

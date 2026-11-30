@@ -108,7 +108,12 @@ async function Card({
                 <td className="py-2.5 pl-4 pr-2">
                   <span className="inline-flex items-center gap-2 min-w-0">
                     <ClubBadge short={r.clubShort} color={r.clubColor} size={22} />
-                    <span className="font-semibold truncate">{r.name}</span>
+                    <Link
+                      href={`/igraci/${r.playerId}`}
+                      className="font-semibold truncate hover:text-gold-300 hover:underline"
+                    >
+                      {r.name}
+                    </Link>
                   </span>
                 </td>
                 <td className="py-2.5 px-2 text-right tabular-nums text-slate-400">{r.oldPrice.toFixed(1)}</td>
