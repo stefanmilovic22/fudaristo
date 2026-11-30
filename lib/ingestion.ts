@@ -140,20 +140,28 @@ function deriveStatus(ev: TheSportsDbEvent, homeScore: number | null, awayScore:
  *  - "uživo" je moguće samo oko početka meča (do ~4h posle, najviše 30 min
  *    pre); inače nije uživo — meč ostaje kakav je bio (odložen), ili zakazan.
  *  - odložen meč se vraća na "zakazan" samo ako izvor daje NOV termin u
- *    budućnosti; za stari (prošli) termin ostaje odložen.
+ *    budućnosti; za stari termin ostaje odložen — i kad je taj termin još u
+ *    budućnosti (meč je odložen unapred, pa izvor ga i dalje vodi sa starim
+ *    terminom). Isti termin kao u bazi = nema novog termina = ostaje odložen.
  */
 export function guardStatus(
   previous: string | null,
   derived: "scheduled" | "live" | "finished" | "postponed",
   kickoffAt: string | null,
-  now = Date.now()
+  now = Date.now(),
+  storedKickoffAt: string | null = null
 ): "scheduled" | "live" | "finished" | "postponed" {
   const k = kickoffAt ? new Date(kickoffAt).getTime() : Number.NaN;
   if (!Number.isFinite(k)) return derived;
   if (derived === "live" && (now - k > 4 * 3600_000 || k - now > 30 * 60_000)) {
     return previous === "postponed" ? "postponed" : "scheduled";
   }
-  if (derived === "scheduled" && previous === "postponed" && k <= now) return "postponed";
+  if (derived === "scheduled" && previous === "postponed") {
+    if (k <= now) return "postponed";
+    // Izvor još vodi meč sa istim terminom koji već imamo → nema novog termina.
+    const stored = storedKickoffAt ? new Date(storedKickoffAt).getTime() : Number.NaN;
+    if (Number.isFinite(stored) && Math.abs(stored - k) < 60_000) return "postponed";
+  }
   return derived;
 }
 
@@ -196,7 +204,7 @@ async function confirmRound(
 
     const { data: fixture } = await supabase
       .from("fixtures")
-      .select("id, status")
+      .select("id, status, kickoff_at")
       .eq("home_club_id", homeClubId)
       .eq("away_club_id", awayClubId)
       .maybeSingle();
@@ -209,7 +217,13 @@ async function confirmRound(
     const awayScore = parseScore(ev.intAwayScore);
     const kickoffAt =
       parseUtcTimestamp(ev.strTimestamp) ?? parseUtcTimestamp(`${ev.dateEvent} ${ev.strTime ?? "00:00"}`);
-    const status = guardStatus(fixture.status, deriveStatus(ev, homeScore, awayScore), kickoffAt);
+    const status = guardStatus(
+      fixture.status,
+      deriveStatus(ev, homeScore, awayScore),
+      kickoffAt,
+      Date.now(),
+      fixture.kickoff_at
+    );
 
     const patch: Record<string, unknown> = {
       status,
