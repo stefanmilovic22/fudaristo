@@ -49,6 +49,26 @@ export async function GET(request: NextRequest) {
     });
   }
 
+  // Istekle povrede/suspenzije: kad prođe očekivani datum povratka (status_until),
+  // igrač je opet dostupan. Do sada se status menjao samo ručnim uvozom povreda u
+  // adminu, pa su igrači ostajali „povređeni" i posle datuma. Ako je povreda
+  // zapravo duža, sledeći uvoz povreda ga ponovo označava.
+  try {
+    const { error } = await supabase
+      .from("players")
+      .update({ status: "available", status_note: null, status_until: null })
+      .in("status", ["injured", "suspended", "doubtful"])
+      .not("status_until", "is", null)
+      .lt("status_until", new Date().toISOString());
+    if (error) throw new Error(error.message);
+  } catch (e) {
+    await reportEvent({
+      level: "error",
+      source: "cron:expire-injuries",
+      message: `Istek povreda nije uspeo: ${e instanceof Error ? e.message : String(e)}`,
+    });
+  }
+
   let result;
   try {
     result = await runResultsIngestion(supabase, null);
