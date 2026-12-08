@@ -1,4 +1,4 @@
-import { assetUrl } from "@/lib/asset-url";
+import { jerseyPhotoFor } from "@/lib/asset-url";
 
 /**
  * Mali dres pored imena igrača (liste Klubovi / Igrači). Bez logike i bez
@@ -21,15 +21,16 @@ export function JerseyIcon({
   /** Širina u px. */
   size?: number;
 }) {
-  if (photoUrl) {
+  const photo = jerseyPhotoFor(photoUrl, isGoalkeeper);
+  if (photo.src) {
     return (
       <span
         aria-hidden
-        className={`shrink-0 inline-block overflow-hidden ${isGoalkeeper ? "rounded-sm outline outline-1 outline-dashed outline-gold-300" : ""}`}
+        className={`shrink-0 inline-block overflow-hidden ${isGoalkeeper && !photo.ownGk ? "rounded-sm outline outline-1 outline-dashed outline-gold-300" : ""}`}
         style={{ width: size, height: Math.round(size * 1.08) }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- spoljni URL po klubu, kao u Jersey.tsx */}
-        <img src={assetUrl(photoUrl)} alt="" loading="lazy" decoding="async" className="w-full h-auto block" />
+        <img src={photo.src} alt="" loading="lazy" decoding="async" className="w-full h-auto block" />
       </span>
     );
   }

@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Pitch, PitchRow } from "@/components/Pitch";
-import { assetUrl } from "@/lib/asset-url";
+import { jerseyPhotoFor } from "@/lib/asset-url";
 
 export type TeamOfWeekPlayer = {
   id: string;
@@ -71,16 +71,17 @@ function TeamOfWeekJersey({
   // Fotografija dresa — isto kao na „Moj tim“ (Jersey.tsx): slika je široka kao
   // cela pločica, okvir drži odnos 58:63, a traka sa imenom blago prekriva donji
   // rub dresa, pa su svi dresovi u redu iste visine.
-  if (photoUrl) {
+  const photo = jerseyPhotoFor(photoUrl, isGoalkeeper);
+  if (photo.src) {
     return (
       <div className="relative flex flex-col items-center w-16 xs:w-[74px] sm:w-20 shrink min-w-0">
         <div
           className={`relative w-full aspect-[58/63] overflow-hidden flex items-end drop-shadow-[0_2px_3px_rgba(0,0,0,0.3)] ${
-            isGoalkeeper ? "border-2 border-dashed border-gold-300 rounded-sm" : ""
+            isGoalkeeper && !photo.ownGk ? "border-2 border-dashed border-gold-300 rounded-sm" : ""
           }`}
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- mala statička slika dresa, kao u Jersey.tsx */}
-          <img src={assetUrl(photoUrl)} alt="" loading="lazy" decoding="async" className="w-full h-auto block self-start" />
+          <img src={photo.src} alt="" loading="lazy" decoding="async" className="w-full h-auto block self-start" />
         </div>
         {isGoalkeeper && (
           <span

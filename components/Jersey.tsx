@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { assetUrl } from "@/lib/asset-url";
+import { jerseyPhotoFor } from "@/lib/asset-url";
 import { StatusBadge, isProblemStatus } from "@/components/StatusBadge";
 
 /**
@@ -96,6 +96,7 @@ export function Jersey({
   const tPlayers = useTranslations("players");
   const statusTitle = (st: string) => tPlayers(`status_${st}` as never);
   const ink = readableInk(color);
+  const photo = jerseyPhotoFor(photoUrl, isGoalkeeper);
 
   // --- Compact: samo dekorativni dresovi na početnoj strani, nepromenjeno. --
   if (compact) {
@@ -260,12 +261,12 @@ export function Jersey({
               (probano — deo dresa nestaje), već se samo odseca dno. */}
           <div
             className={`w-full aspect-[58/63] overflow-hidden flex items-end drop-shadow-[0_2px_3px_rgba(0,0,0,0.3)] ${
-              isGoalkeeper ? "border-2 border-dashed border-gold-300 rounded-sm" : ""
+              isGoalkeeper && !photo.ownGk ? "border-2 border-dashed border-gold-300 rounded-sm" : ""
             }`}
           >
-            {photoUrl ? (
+            {photo.src ? (
               // eslint-disable-next-line @next/next/no-img-element -- spoljni URL po klubu, next/image domenska bela lista nepotrebna komplikacija za ovoliko slika
-              <img src={assetUrl(photoUrl)} alt="" loading="lazy" decoding="async" className="w-full h-auto block self-start" />
+              <img src={photo.src} alt="" loading="lazy" decoding="async" className="w-full h-auto block self-start" />
             ) : (
               <svg viewBox="0 0 100 76" className="w-full">
                 <path

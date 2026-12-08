@@ -7,7 +7,7 @@ import { formatEUR, playerFullName, type Position } from "@/lib/fantasy-rules";
 import { LocalTime } from "@/components/LocalTime";
 import { FdrChip } from "@/components/FdrChip";
 import { JerseyIcon } from "@/components/JerseyIcon";
-import { assetUrl } from "@/lib/asset-url";
+import { jerseyPhotoFor } from "@/lib/asset-url";
 import { Link } from "@/i18n/navigation";
 
 export type UpcomingFixture = {
@@ -272,7 +272,7 @@ export function PlayerInfoPopover({ anchorRef, player, fixtures, onClose, action
   // --- Telefon: meni igrača kao panel uz dno ekrana --------------------------
   // Samo kad ima radnji („Moj tim“). Lista igrača i dalje koristi prozorčić.
   if (sheetMode) {
-    const photo = assetUrl(player.club_jersey_photo_url);
+    const photo = jerseyPhotoFor(player.club_jersey_photo_url, player.position === "GK").src;
     return createPortal(
       <>
         {/* Zatamnjenje: dodir van panela ga zatvara (i ne pada na teren ispod). */}
