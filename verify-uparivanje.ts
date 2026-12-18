@@ -64,5 +64,66 @@ ok("jedno ime u bazi", single.get("oly-jota")?.nameOnPage === "Jota");
 // Nepovezani ljudi se ne upare.
 ok("potpuno različito ime nije par", scoreNameMatch(db[0], "Marcos Alonso") === 0);
 
+
+// --- Drugačija transkripcija prezimena i nadimci (izveštaj ESPN, 2026-12) ---------
+const volos = { id: "vol-gero", first_name: "Athanasios", last_name: "Papathanasiou-Gerofokas", club_id: "club-vol" };
+const ast = { id: "ast-chrys", first_name: "Konstantinos", last_name: "Chrysopoulos", club_id: "club-ast" };
+const ira = { id: "ira-ivi", first_name: "Ivi", last_name: "López", club_id: "club-ira" };
+ok("Gerofokoas ↔ Gerofokas (razlika od jednog slova, crtica)", scoreNameMatch(volos, "Athanasios Papathanasiou Gerofokoas") >= 35);
+ok("Chrisopoulos ↔ Chrysopoulos", scoreNameMatch(ast, "Konstantinos Chrisopoulos") >= 35);
+ok("približno prezime uz DRUGO ime nije par", scoreNameMatch(ast, "Nikos Chrisopoulos") < 35);
+ok("približno prezime bez imena nije par", scoreNameMatch(ast, "Chrisopoulos") < 35);
+ok("kratko prezime (5 slova) se ne uparuje približno (Silva ≠ Silve)", scoreNameMatch(db[3], "Xande Silve") === 0);
+ok("nadimak: „Ivi“ ↔ Ivi López", scoreNameMatch(ira, "Ivi") >= 35);
+ok("nadimak ne važi za drugačije ime", scoreNameMatch(ira, "Ivan") === 0);
+const fz = matchPagePlayers([volos], [{ nameOnPage: "Athanasios Papathanasiou Gerofokoas", isHome: null }], "club-vol");
+ok("matchPagePlayers prihvata približno prezime", fz.get("vol-gero") !== undefined);
+const nk = matchPagePlayers([ira], [{ nameOnPage: "Ivi", isHome: false }], "club-oly");
+ok("nadimak ide samo igraču sa iste strane", nk.get("ira-ivi") !== undefined);
+const nk2 = matchPagePlayers([ira], [{ nameOnPage: "Ivi", isHome: true }], "club-oly");
+ok("nadimak sa druge strane meča se ne uparuje", nk2.size === 0);
+// Tačno ime i dalje pobeđuje približno: dva slična prezimena u istom klubu.
+const pap = matchPagePlayers(
+  [
+    { id: "a", first_name: "Giorgos", last_name: "Papadopoulos", club_id: "c" },
+    { id: "b", first_name: "Nikos", last_name: "Papadopoulou", club_id: "c" },
+  ],
+  [{ nameOnPage: "Nikos Papadopoulou", isHome: true }],
+  "c"
+);
+ok("tačno ime pobeđuje približno (Papadopoulou ≠ Papadopoulos)", pap.get("b") !== undefined && !pap.has("a"));
+
+// „Iñigo“ na izveštaju (samo ime, sa ñ) ↔ Iñigo Piña u bazi.
+const inigo = { id: "inigo", first_name: "Iñigo", last_name: "Piña", club_id: "club-x" };
+ok("nadimak sa ñ: „Iñigo“ ↔ Iñigo Piña", scoreNameMatch(inigo, "Iñigo") >= 35);
+ok("„Inigo“ bez ñ ↔ Iñigo Piña", scoreNameMatch(inigo, "Inigo") >= 35);
+ok("pun naziv „Iñigo Piña“ i dalje tačan pogodak", scoreNameMatch(inigo, "Iñigo Piña") === 100);
+const ing = matchPagePlayers([inigo], [{ nameOnPage: "Iñigo", isHome: true }], "club-x");
+ok("matchPagePlayers: „Iñigo“ → Iñigo Piña", ing.get("inigo") !== undefined);
+
+// ESPN piše „Tsiggaras“, u bazi je ispravno „Tsingaras“ (razlika od jednog slova).
+const tsin = { id: "tsin", first_name: "Theocharis", last_name: "Tsingaras", club_id: "club-atr" };
+ok("Tsiggaras (ESPN) ↔ Tsingaras (baza)", scoreNameMatch(tsin, "Theocharis Tsiggaras") >= 35);
+ok("Tsiggaras uz drugo ime nije par", scoreNameMatch(tsin, "Nikos Tsiggaras") < 35);
+
+// ESPN piše „Simelidis“, u bazi je ispravno „Symelidis“ (y/i).
+const sym = { id: "sym", first_name: "Panagiotis", last_name: "Symelidis", club_id: "club-lev" };
+ok("Simelidis (ESPN) ↔ Symelidis (baza)", scoreNameMatch(sym, "Panagiotis Simelidis") >= 35);
+
+// ESPN piše „Shelis“, u bazi je ispravno „Sielis“ (šestoslovno prezime, jedno slovo razlike).
+const sie = { id: "sie", first_name: "Christos", last_name: "Sielis", club_id: "club-ofi" };
+ok("Shelis (ESPN) ↔ Sielis (baza)", scoreNameMatch(sie, "Christos Shelis") >= 35);
+ok("Shelis uz drugo ime nije par", scoreNameMatch(sie, "Nikos Shelis") < 35);
+ok("Shelis bez imena nije par", scoreNameMatch(sie, "Shelis") < 35);
+
+// ESPN piše „Hatim Essaoubi“, u bazi je „Hatim Es-Saoubi“ (crtica).
+const essa = { id: "essa", first_name: "Hatim", last_name: "Es-Saoubi", club_id: "club-x" };
+ok("Essaoubi ↔ Es-Saoubi (crtica)", scoreNameMatch(essa, "Hatim Essaoubi") >= 35);
+ok("Es-Saoubi tačan zapis i dalje 100", scoreNameMatch(essa, "Hatim Es-Saoubi") === 100);
+ok("Essaoubi uz drugo ime nije par", scoreNameMatch(essa, "Nikos Essaoubi") < 35);
+ok("samo prezime „Essaoubi“ (bez imena) je par", scoreNameMatch(essa, "Essaoubi") >= 35);
+const ess = matchPagePlayers([essa], [{ nameOnPage: "Hatim Essaoubi", isHome: true }], "club-x");
+ok("matchPagePlayers: Essaoubi → Es-Saoubi", ess.get("essa") !== undefined);
+
 console.log(`${pass} prošlo, ${fail} palo`);
 process.exit(fail ? 1 : 0);
