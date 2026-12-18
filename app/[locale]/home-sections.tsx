@@ -250,11 +250,7 @@ export async function PriceMoversCard({ rows }: { rows: PriceChangeRow[] }) {
         <ul>
           {list.map((r) => (
             <li key={r.playerId} className="flex items-center gap-2.5 py-2 border-t border-navy-700 first:border-t-0 text-sm">
-              <span
-                className="w-1.5 h-7 rounded-full shrink-0"
-                style={{ backgroundColor: r.clubColor }}
-                aria-hidden
-              />
+              <ClubBadge short={r.clubShort} color={r.clubColor} size={24} />
               <span className="min-w-0 flex-1">
                 <Link href={`/igraci/${r.playerId}`} className="block font-semibold truncate hover:text-gold-300 hover:underline">
                   {r.name}

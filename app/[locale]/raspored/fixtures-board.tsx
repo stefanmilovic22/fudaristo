@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { LocalTime } from "@/components/LocalTime";
+import { ClubBadge } from "@/components/ClubBadge";
 
 export type Match = {
   id: string;
@@ -189,11 +190,7 @@ function MatchRow({ match: m }: { match: Match }) {
         <span className={`truncate text-sm ${played && (m.homeScore ?? 0) > (m.awayScore ?? 0) ? "font-semibold" : ""}`}>
           {m.home.name}
         </span>
-        <span
-          className="w-1.5 h-6 rounded-full shrink-0 ring-1 ring-white/25"
-          style={{ backgroundColor: m.home.color }}
-          aria-hidden
-        />
+        <ClubBadge short={m.home.short} color={m.home.color} size={24} />
       </span>
 
       <span className="text-center min-w-[76px]">
@@ -216,11 +213,7 @@ function MatchRow({ match: m }: { match: Match }) {
       </span>
 
       <span className="flex items-center gap-2 min-w-0">
-        <span
-          className="w-1.5 h-6 rounded-full shrink-0 ring-1 ring-white/25"
-          style={{ backgroundColor: m.away.color }}
-          aria-hidden
-        />
+        <ClubBadge short={m.away.short} color={m.away.color} size={24} />
         <span className={`truncate text-sm ${played && (m.awayScore ?? 0) > (m.homeScore ?? 0) ? "font-semibold" : ""}`}>
           {m.away.name}
         </span>

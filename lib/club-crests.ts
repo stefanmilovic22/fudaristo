@@ -17,6 +17,10 @@ const CLUB_CREST: Record<string, string> = {
   PNT: "/crests/panetolikos.png",
   OFI: "/crests/ofi.png",
   KIF: "/crests/kifisia.png",
+  PAOK: "/crests/paok.png",
+  PAO: "/crests/panathinaikos.png",
+  ARI: "/crests/aris.png",
+  ATR: "/crests/atromitos.png",
 };
 
 export function crestFor(short: string | null | undefined): string | null {

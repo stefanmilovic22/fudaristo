@@ -1,6 +1,6 @@
 -- Dresovi klubova koji VEĆ imaju sliku u public/jerseys. Pokreni TEK POSLE deploy-a
 -- slika. Klub bez slike NE sme da ima adresu u bazi — sajt tada prikazuje
--- vektorsku siluetu dresa u boji kluba (kao PAOK ili Panathinaikos).
+-- vektorsku siluetu dresa u boji kluba (klub bez slike).
 -- Golmanski dres ne traži ništa u bazi: dovoljan je fajl /jerseys/<klub>-gk.png
 -- pored običnog (npr. volos.png + volos-gk.png).
 -- Za svaki sledeći klub dodaj red ispod kad stignu njegove slike.
@@ -15,7 +15,12 @@ UPDATE clubs c
     ('OFI Crete',   '/jerseys/ofi.png'),
     ('OFI',         '/jerseys/ofi.png'),
     ('AE Kifisia',  '/jerseys/kifisia.png'),
-    ('Kifisia',     '/jerseys/kifisia.png')
+    ('Kifisia',     '/jerseys/kifisia.png'),
+    ('PAOK',        '/jerseys/paok.png'),
+    ('Panathinaikos', '/jerseys/panathinaikos.png'),
+    ('Aris Thessaloniki', '/jerseys/aris.png'),
+    ('Aris',        '/jerseys/aris.png'),
+    ('Atromitos',   '/jerseys/atromitos.png')
   ) AS v(naziv, url)
  WHERE c.name = v.naziv;
 
