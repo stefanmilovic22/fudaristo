@@ -115,8 +115,8 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
         ← {t("allClubs")}
       </Link>
 
-      <div className="flex items-center gap-4 mt-3 mb-6">
-        <ClubBadge short={club.short_name} color={club.primary_color} size={72} />
+      <div className="flex items-center gap-4 sm:gap-6 mt-3 mb-6">
+        <ClubBadge short={club.short_name} color={club.primary_color} size={104} />
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-2xl sm:text-3xl leading-tight">{club.name}</h2>
           {playedAny && (
@@ -139,6 +139,8 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
                 <h3 className="font-display text-lg px-4 sm:px-5 pt-4">{tPos(pos)}</h3>
                 <PlayerLineHeader
                   hasJersey
+                  jerseySize={46}
+                  jerseySizeMobile={40}
                   price={tPlayers("colPrice")}
                   points={tPlayers("colPoints")}
                   rating={tPlayers("colRating")}
@@ -154,6 +156,8 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
                           player={p}
                           statusLabel={statusLabel(p.status)}
                           jersey={{ color: club.primary_color, photoUrl: jerseyPhoto }}
+                          jerseySize={46}
+                          jerseySizeMobile={40}
                         />
                       </Link>
                     </li>

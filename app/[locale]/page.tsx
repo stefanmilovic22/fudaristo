@@ -7,6 +7,7 @@ import { DeadlineCountdown } from "@/components/DeadlineCountdown";
 import { getMostSelectedCached, getRoundMatchesCached, getTableDataCached } from "@/lib/cached-data";
 import { loadLeague } from "@/lib/league-data";
 import { loadStats } from "@/lib/stats-data";
+import { HomeBanner } from "./home-banner";
 import { HeroPanel, MyLeaguesCard, NextMatchesCard, PlannerPromo, PriceMoversCard, StatusStrip, SuperLeagueCard } from "./home-sections";
 import { getLastPriceChanges } from "@/lib/price-changes";
 import { TeamOfWeekBoard } from "@/components/TeamOfWeekBoard";
@@ -158,6 +159,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
         <HeroPanel match={featuredMatch} gwNumber={targetGw?.number ?? null} mostSelected={mostSelected} />
       </section>
+
+      <HomeBanner />
 
       {user && (
         <StatusStrip
